@@ -1,0 +1,29 @@
+# ---- Personal data: never commit ----
+# Your rules contain your folder/file names; outputs contain file names and Drive IDs.
+rules.yaml
+*.rules.yaml
+inventory/
+report/
+plan.csv
+plan_*.csv
+plan.executed.csv
+moves.log
+undo.ps1
+undo/
+PROGRESS.md
+PLAN.md
+PUBLISH_PLAN.md
+
+# ---- Secrets ----
+rclone.conf
+*.conf
+.env
+*.token
+credentials*.json
+client_secret*.json
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.venv/
+venv/

@@ -1,0 +1,83 @@
+# DriveSort rules — copy this file to rules.yaml and edit it.
+#
+#   copy rules.example.yaml rules.yaml        (Windows)
+#   cp rules.example.yaml rules.yaml          (macOS/Linux)
+#
+# All outputs (inventory/, report/, plan.csv, moves.log, undo.ps1) are written in the folder that
+# holds your rules file. Keep that folder private: it contains your file names and Drive IDs.
+#
+# How sorting works
+#   * Only items directly in the Drive ROOT and in the inbox folder(s) listed in `sources` are sorted.
+#     Existing folders are never moved, renamed or restructured.
+#   * Each loose file is matched against its account's `rules`, top to bottom; FIRST match wins.
+#     `match` is a case-insensitive Python regular expression tested against the file NAME.
+#   * No match -> <review>/Unsorted. Zero-byte files -> <review>/Unsorted.
+#   * If a different file with the same name already exists at the destination, the moved file is
+#     renamed "name (2).ext".
+#   * Nothing is ever deleted. Duplicates and regenerable folders go to the review folder.
+
+# Folders that are sorted. "" = the Drive root. Anything you drop into _Inbox is sorted next run.
+sources: ["", "_Inbox"]
+
+# Review folder (created in every account). Gets Unsorted/, Duplicates/, Regenerable/.
+review: _Review
+
+# Never touched, in any account — nothing inside them is moved either. Good candidates: folders
+# that apps write into (Google Classroom, Colab, Google Forms uploads).
+protected:
+  - Classroom
+  - Colab Notebooks
+
+# Folder names that can be recreated from code (dependency installs, caches). Each one found
+# (outside protected folders) is moved whole to <review>/Regenerable/<original path>.
+regenerable_dirs:
+  [node_modules, venv, .venv, __pycache__, .ipynb_checkpoints, .pytest_cache, .mypy_cache,
+   .next, .gradle, .parcel-cache, .turbo]
+
+# Duplicate handling (files with identical md5 AND the same name, ignoring "Copy of", "_copy", "(1)").
+# The copy in the most organized place is kept (inside a folder beats root/inbox; deeper beats
+# shallower; for A/x vs A/sub/x the parent folder's copy wins; prefer_keep overrides all of that).
+# The other copies move to <review>/Duplicates/<original path>. If EVERY file in a folder is a
+# duplicate kept elsewhere, the whole folder moves as one unit.
+# Never acted on (only listed in plan_skipped.csv): identical files with different names, groups
+# touching protected folders or code_roots, files owned by someone else, Google Docs/Sheets
+# (they have no md5).
+duplicates:
+  enabled: true
+  min_size: 1          # bytes; 0-byte files are never treated as duplicates of each other
+
+# One entry per rclone remote (the name you gave it in `rclone config`).
+accounts:
+
+  # ------------------------------------------------------------------ example: personal account
+  gd1:
+    # Optional per-account settings:
+    # protected: [Some App Folder]        # added to the global list for this account only
+    # code_roots: [Projects]              # code folders: never split, skipped by duplicate handling
+    # prefer_keep: [Documents/Scans]      # when a duplicate has a copy here, keep that copy
+    rules:
+      - {match: 'r[eé]sum[eé]|\bcv\b',                     dest: Career/Resumes,      reason: resume}
+      - {match: 'offer letter|appointment|internship',      dest: Career/Jobs,         reason: job / internship document}
+      - {match: 'certificate|certification',                dest: Career/Certificates, reason: certificate}
+      - {match: 'passport|driv(er|ing).?licen[cs]e|national id|\bid card', dest: Documents/Identity, reason: identity document}
+      - {match: 'invoice|receipt|bill\b|payment',           dest: Documents/Finance,   reason: receipt / invoice}
+      - {match: 'tax|salary slip|payslip|bank statement',   dest: Documents/Finance,   reason: tax / bank document}
+      - {match: 'blood test|prescription|medical|vaccin',   dest: Documents/Medical,   reason: medical record}
+      - {match: 'tracker|budget|timetable|planner',         dest: Trackers,            reason: personal tracker sheet}
+      - {match: '^(img|dsc|pxl|photo)[_-]?\d',              dest: Photos,              reason: camera photo}
+      - {match: '^screenshot',                              dest: Photos/Screenshots,  reason: screenshot}
+
+  # ------------------------------------------------------------------ example: school / college account
+  gd2:
+    code_roots: [Coding]
+    rules:
+      # Course work: name your files with the course code and they sort themselves.
+      # Adjust codes and semesters to your own timetable.
+      - {match: '\bcs101\b|\bcs161\b',                      dest: Assignments/Sem1/CS101, reason: CS101 (Sem1)}
+      - {match: '\bma102\b',                                dest: Assignments/Sem2/MA102, reason: MA102 (Sem2)}
+      - {match: 'lab ?\d+|tutorial|assignment|midsem|endsem', dest: Assignments/Unsorted, reason: coursework without a course code}
+      - {match: 'lecture|notes|slides',                     dest: Notes,                 reason: lecture notes}
+      - {match: 'r[eé]sum[eé]|\bcv\b',                      dest: Career/Resumes,        reason: resume}
+      - {match: 'internship|placement|offer letter',        dest: Career/Internships,    reason: internship / placement document}
+      - {match: 'bonafide|fee receipt|grade ?sheet|transcript|admit card', dest: College Documents, reason: college admin document}
+      - {match: 'club|fest|event|proposal|poster',          dest: Clubs,                 reason: club / event material}
