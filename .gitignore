@@ -1,29 +1,21 @@
-# ---- Personal data: never commit ----
-# Your rules contain your folder/file names; outputs contain file names and Drive IDs.
-rules.yaml
-*.rules.yaml
-inventory/
-report/
-plan.csv
-plan_*.csv
-plan.executed.csv
-moves.log
-undo.ps1
-undo/
-PROGRESS.md
-PLAN.md
-PUBLISH_PLAN.md
+# Allowlist: ignore everything, then re-include only what is in the repo.
+/*
+!/.gitignore
+!/common.py
+!/execute.py
+!/inventory.py
+!/plan.py
+!/README.md
+!/report.py
+!/requirements.txt
+!/rules.example.yaml
+!/run.ps1
+!/SETUP.md
 
-# ---- Secrets ----
-rclone.conf
-*.conf
-.env
-*.token
-credentials*.json
-client_secret*.json
-
-# ---- Python ----
+# Generated inside the allowed folders
 __pycache__/
-*.pyc
-.venv/
-venv/
+*.py[cod]
+
+# Misc junk inside allowed folders
+.DS_Store
+Thumbs.db
